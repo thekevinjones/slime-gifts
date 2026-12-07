@@ -37,6 +37,14 @@
   .badge.you{background:#e3f6ec;color:var(--green)}
   .status{color:var(--muted);font-size:13px;margin-top:8px}
   .err{color:#b3261e}
+  .gate{max-width:460px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 6px 24px rgba(107,75,216,.12)}
+  .gate h2{margin:0 0 6px;font-size:26px}
+  .gate p{margin:0 0 18px;color:var(--muted);font-size:16px}
+  .gate input{width:100%;font-size:22px;padding:16px;border:2px solid var(--purple);border-radius:14px;text-align:center}
+  .gate button{margin-top:14px;width:100%;font-size:19px;padding:15px;border-radius:14px;border:0;background:var(--purple);color:#fff;font-weight:700;cursor:pointer}
+  .hidden{display:none}
+  .who b{font-size:17px}
+  .who a{color:var(--purple);font-weight:600;cursor:pointer}
   footer{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
 </style>
 </head>
@@ -46,13 +54,20 @@
   <p>Pick anything below, tap Claim so nobody doubles up, then buy it from the store link. Slime supplies are for both kids, then Ellie's picks, then Ollie's.</p>
 </header>
 <main>
+  <div id="gate" class="gate">
+    <h2>First, who are you?</h2>
+    <p>Type your name so everyone knows who is getting what.</p>
+    <input id="nm" autocomplete="name" placeholder="Your name" maxlength="40">
+    <button id="go">See the gift list</button>
+  </div>
+  <div id="main" class="hidden">
   <div class="who">
-    <label for="nm">Your name</label>
-    <input id="nm" autocomplete="name" placeholder="Grandma Sue" maxlength="40">
+    <span>Shopping as <b id="who"></b></span> <a id="change">Change</a>
     <small id="status" class="status">Loading claims...</small>
   </div>
   <div id="list"></div>
   <footer>Changed your mind? Tap Unclaim with the same name you used.</footer>
+  </div>
 </main>
 <script>
 const SB='https://zdmrzhbuwzydxckbxcvw.supabase.co';
@@ -62,9 +77,14 @@ const GROUPS={"Both kids": [{"key": "i81_0", "name": "48-Pack Glitter & Sequin F
 const SUBS={'Both kids':'Slime add-in kits they will share.','Ellie':'Age 9. Books, Harry Potter, and Percy Jackson.','Ollie':'Age 6. Football, Chargers, 49ers, and monster trucks.'};
 let claims={};
 const nm=document.getElementById('nm'), st=document.getElementById('status');
+const gate=document.getElementById('gate'), mainEl=document.getElementById('main');
+function enter(){const v=nm.value.trim(); if(!v){nm.focus();return} try{localStorage.setItem('gift_name',v)}catch(e){}
+  document.getElementById('who').textContent=v; gate.classList.add('hidden'); mainEl.classList.remove('hidden'); render(); window.scrollTo(0,0)}
+document.getElementById('go').addEventListener('click',enter);
+nm.addEventListener('keydown',e=>{if(e.key==='Enter')enter()});
+document.getElementById('change').addEventListener('click',()=>{mainEl.classList.add('hidden');gate.classList.remove('hidden');nm.focus();nm.select()});
 try{nm.value=localStorage.getItem('gift_name')||''}catch(e){}
-nm.addEventListener('input',()=>{try{localStorage.setItem('gift_name',nm.value.trim())}catch(e){}});
-nm.addEventListener('change',()=>setTimeout(render,150));
+if(nm.value.trim()) enter(); else setTimeout(()=>nm.focus(),100);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const me=()=>nm.value.trim();
 const same=(a,b)=>a&&b&&a.toLowerCase()===b.toLowerCase();
@@ -83,7 +103,7 @@ async function rpc(fn,key){
   return r.json();
 }
 async function act(key,mode){
-  if(!me()){alert('Type your name at the top first.');nm.focus();return}
+  if(!me()){document.getElementById('change').click();return}
   try{
     if(mode==='claim'){const row=await rpc('claim_item',key); if(row&&row.name&&!same(row.name,me())) alert('Sorry, '+row.name+' already claimed this one.')}
     else {const ok=await rpc('unclaim_item',key); if(!ok) alert('Only the person who claimed it can unclaim it.')}
