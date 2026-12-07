@@ -83,8 +83,6 @@ function enter(){const v=nm.value.trim(); if(!v){nm.focus();return} try{localSto
 document.getElementById('go').addEventListener('click',enter);
 nm.addEventListener('keydown',e=>{if(e.key==='Enter')enter()});
 document.getElementById('change').addEventListener('click',()=>{mainEl.classList.add('hidden');gate.classList.remove('hidden');nm.focus();nm.select()});
-try{nm.value=localStorage.getItem('gift_name')||''}catch(e){}
-if(nm.value.trim()) enter(); else setTimeout(()=>nm.focus(),100);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const me=()=>nm.value.trim();
 const same=(a,b)=>a&&b&&a.toLowerCase()===b.toLowerCase();
@@ -132,6 +130,8 @@ function render(){
 }
 document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]'); if(b){b.disabled=true; act(b.dataset.k,b.dataset.m)}});
 render(); load(); setInterval(load,30000);
+try{nm.value=localStorage.getItem('gift_name')||''}catch(e){}
+if(nm.value.trim()) enter(); else setTimeout(()=>nm.focus(),100);
 </script>
 </body>
 </html>
